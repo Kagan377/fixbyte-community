@@ -1,0 +1,6 @@
+fastapi==0.128.2
+uvicorn==0.48.0
+pymongo==4.20.2
+dnspython==2.9.2
+qrcode==8.2
+pillow==13.0.0
