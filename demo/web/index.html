@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="FixByte Community servis takibi iş akışı önizlemesi">
+<title>FixByte Community · Demo</title><link rel="stylesheet" href="/demo.css">
+<script defer src="/demo.js"></script>
+</head>
+<body>
+<header><a class="brand" href="/"><span class="mark">Fx</span>FixByte <small>COMMUNITY</small></a><a class="source" href="https://github.com/Kagan377/fixbyte-community" target="_blank" rel="noopener noreferrer">Kaynak kodu ↗</a></header>
+<main id="root">
+<section id="welcome" class="hero">
+<div class="eyebrow">AÇIK KAYNAK · İŞ AKIŞI ÖNİZLEMESİ</div>
+<h1>Servis sürecini<br>kontrol altında tut.</h1>
+<p>FixByte ile örnek servis kayıtlarını incele, durumları güncelle ve müşterinin takip ekranını deneyimle.</p>
+<button id="start">Demoyu aç</button>
+<p class="muted small">Kayıt yok. Gerçek müşteri verisi yok. Oturum 45 dakika sürer. Bu, tam uygulamanın sınırlı önizlemesidir.</p>
+</section>
+<section id="panel" hidden>
+<div class="eyebrow">ÖRNEK İŞLETME / SERVİS PANELİ</div>
+<h1>Servis kayıtları</h1><p class="muted">Her ziyaretçi için ayrı örnek kayıtlar. Kişisel veri girmeyin.</p>
+<div id="stats" class="stats"></div>
+<div class="toolbar"><h2>İş emirleri</h2><label>Durum <select id="filter"><option value="">Tümü</option><option value="active">Aktif</option><option value="waiting">Bekliyor</option><option value="ready">Teslime hazır</option><option value="done">Teslim edildi</option><option value="closed">Kapalı</option></select></label></div>
+<div id="orders"></div><p class="muted small">Sınırlı demo: gerçek müşteri yönetimi, ödeme, hesap açma, dosya yükleme ve mesaj gönderme kapalıdır.</p>
+</section>
+<section id="tracking" hidden><div class="eyebrow">MÜŞTERİ TAKİP EKRANI · DEMO</div><div id="track-card"></div><a href="/">Servis önizlemesine dön</a></section>
+<p id="message" role="status" aria-live="polite"></p>
+</main><footer>FixByte Community · AGPL-3.0 · Örnek verilerle çalışan önizleme</footer>
+</body></html>
