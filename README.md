@@ -1,1 +1,42 @@
-# fixbyte-community
+# FixByte Community
+
+Early development preview of a community-oriented repair shop management and customer tracking project, derived from FixByte 2.0.
+
+## Available now
+
+A dependency-free Python module for repair workflow status labels, grouping, progress and transition presentation. This is a reusable part of the existing FixByte application, not the complete web application or an authorization engine.
+
+### Run the tests
+
+Python 3.11 or later:
+
+```bash
+git clone https://github.com/Kagan377/fixbyte-community.git
+cd fixbyte-community
+python -m unittest discover -s tests -v
+```
+
+### Example
+
+```python
+from fixbyte_community.service_status import decorate
+
+statuses = [
+    {"name": "Teslim alındı", "order": 0},
+    {"name": "Onarım devam ediyor", "order": 1},
+    {"name": "Teslime hazır", "order": 2},
+]
+print(decorate({"status": "Onarım devam ediyor"}, statuses))
+```
+
+## Planned application
+
+Repair orders, basic customer management, customer-facing QR tracking and printable service receipts. Full application deployment, commercial feature separation and security validation are still pending. The commercial repository remains separate and private.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [ROADMAP.md](ROADMAP.md).
+
+## Licensing and status
+
+License selection and rights review are pending. No full application release, production readiness, adoption figures or external sponsorship are claimed.
