@@ -63,6 +63,37 @@ class PreviewIntegration(unittest.TestCase):
         self.assertEqual(self.client.get(p).status_code,404)
         self.assertEqual(self.client.get("/api/demo").status_code,401)
 
+    def test_create_quote_payment_and_delivery(self):
+        self.start()
+        r = self.client.post("/api/demo/orders", json={"customer": 5, "device": 0}, headers=HEADERS)
+        self.assertEqual(r.status_code, 200, r.text)
+        item = r.json()["orders"][-1]
+        self.assertEqual(item["customer"], "Örnek müşteri F")
+        self.assertEqual(len(r.json()["orders"]), 6)
+        path = "/api/demo/orders/" + item["id"]
+        def action(kind, version, amount=0):
+            result = self.client.post(path + "/action", json={"action":kind,"version":version,"amount":amount}, headers=HEADERS)
+            self.assertEqual(result.status_code, 200, result.text)
+            return result.json()["orders"][-1]
+        self.assertEqual(action("quote",0,2000)["price"], 2000)
+        self.assertEqual(action("approve",1)["quote"], "approved")
+        self.assertEqual(action("payment",2,500)["paid"], 500)
+        self.assertEqual(self.client.post(path+"/action",json={"action":"payment","version":3,"amount":2000},headers=HEADERS).status_code,400)
+        self.assertEqual(self.client.post(path+"/action",json={"action":"deliver","version":3},headers=HEADERS).status_code,400)
+        r = self.client.post(path+"/status",json={"status":"Teslime hazır","version":3},headers=HEADERS)
+        self.assertEqual(r.status_code,200,r.text)
+        delivered = action("deliver",4)
+        self.assertEqual(delivered["status_group"], "done")
+        self.assertEqual(delivered["progress"], 100)
+        other = TestClient(app, base_url=ORIGIN)
+        self.start(other)
+        self.assertEqual(other.post(path+"/action",json={"action":"quote","version":0,"amount":100},headers=HEADERS).status_code,404)
+
+    def test_catalog_validation(self):
+        self.start()
+        for payload in ({"customer":9,"device":0},{"customer":0,"device":9}):
+            self.assertEqual(self.client.post("/api/demo/orders",json=payload,headers=HEADERS).status_code,422)
+
     def test_invalid_status_and_disabled(self):
         first=self.start()[0]
         self.assertEqual(self.client.post("/api/demo/orders/"+first["id"]+"/status",json={"status":"not allowed","version":0},headers=HEADERS).status_code,400)

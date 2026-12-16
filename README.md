@@ -31,7 +31,7 @@ print(decorate({"status": "Onarım devam ediyor"}, statuses))
 
 ## Hosted demo preview
 
-A limited interactive preview is available in the `demo/` directory. It uses the service-status module and a dedicated MongoDB database for short-lived synthetic sessions. It supports viewing and updating sample service statuses, public tracking and QR codes without registration. See [deployment instructions](demo/README.md). Live hosting and integration validation are pending; it is not the complete repair-shop application.
+[Try the live demo](https://fixbyte-community.onrender.com/). The expanded preview uses FixByte's Emerald Glass palette and a separate browser interface with dashboard, service orders, customers, devices, finance, stock, reports, tracking and settings. Service creation, status changes, quotes, demo payments, delivery and QR tracking use isolated MongoDB sessions. Stock and settings, extra sample customers and team changes are browser-session simulations. No real accounts, external messaging, uploads or payments are exposed. It is not the complete original React application. See [deployment instructions](demo/README.md).
 
 ## Planned application
 

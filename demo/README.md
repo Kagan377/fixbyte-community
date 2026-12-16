@@ -2,7 +2,7 @@
 
 This intentionally narrow public demo uses the published FixByte service-status module and a dedicated MongoDB database. It is **not** the complete React/FastAPI repair-shop system.
 
-Visitors receive five synthetic orders, can update allowed statuses, inspect a customer tracking page and generate a QR code. The browser can print the tracking summary. No real accounts, customer forms, file uploads, external messages, AI services or payments are exposed.
+Visitors receive five synthetic orders and can create up to ten more from fixed catalogs. Status changes, quotes, example payment accounting and delivery are stored in isolated MongoDB sessions. Tracking, QR, printable demo receipts and CSV exports work with synthetic data. The Emerald Glass-inspired interface includes dashboard, service orders, customers, devices, finance, inventory, reports and settings. Inventory, extra customer list entries, staff and settings are browser-session simulations and reset on reload. No real accounts, free-text customer forms, file uploads, external messages, AI services or actual payments are exposed.
 
 The dedicated `preview_sessions` collection stores only synthetic records, hashed session IDs and random tracking codes; sessions expire after 45 minutes. A separate TTL collection limits new sessions to 200 per UTC day, with at most 60 status updates per session. These limits reduce resource usage; this is not a comprehensive abuse or security audit.
 

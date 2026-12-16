@@ -76,7 +76,7 @@ def make_orders():
             for ref, customer, device, issue, status, price in SAMPLES]
 
 def view(order):
-    return {**decorate(order, STATUSES), "transitions": transitions(order, STATUSES)}
+    return {**decorate(order, STATUSES), "paid": order.get("paid", order["price"] if order.get("delivered") else 0), "quote": order.get("quote", "approved" if order.get("delivered") else "pending"), "transitions": transitions(order, STATUSES) if order["status"] not in ("Onarılamadı", "İptal edildi") else []}
 
 def current(request):
     enabled()
@@ -168,7 +168,7 @@ def update(order_id: str, payload: StatusUpdate, request: Request):
     order = next((o for o in doc["orders"] if o["id"] == order_id), None)
     if order is None:
         raise HTTPException(404, "Kayıt bulunamadı.")
-    if payload.status not in transitions(order, STATUSES):
+    if order["status"] in ("Onarılamadı", "İptal edildi") or payload.status not in transitions(order, STATUSES):
         raise HTTPException(400, "Bu durum seçilemez.")
     result = database().preview_sessions.find_one_and_update(
         {"_id": doc["_id"], "expires": {"$gt": now()}, "updates": {"$lt": 60},
@@ -177,6 +177,80 @@ def update(order_id: str, payload: StatusUpdate, request: Request):
         return_document=ReturnDocument.AFTER)
     if result is None:
         raise HTTPException(409, "Kayıt değişti veya demo işlem kotası doldu. Sayfayı yenileyin.")
+    return present(result)
+
+
+# Fixed catalog: demo visitors cannot submit names, phone numbers or free-text notes.
+CATALOG = (
+    ("Lenovo ThinkPad", "Batarya değişimi", 1450),
+    ("Samsung Galaxy", "Ekran onarımı", 2600),
+    ("Masaüstü PC", "SSD yükseltme", 1900),
+    ("ASUS VivoBook", "Fan ve bakım", 850),
+    ("iPad", "Şarj soketi onarımı", 1200),
+)
+CUSTOMERS = tuple("Örnek müşteri " + c for c in "ABCDEFG")
+
+class NewOrder(BaseModel):
+    customer: int = Field(ge=0, le=6)
+    device: int = Field(ge=0, le=4)
+
+@app.post("/api/demo/orders")
+def new_order(payload: NewOrder, request: Request):
+    guard(request)
+    doc = current(request)
+    device, issue, price = CATALOG[payload.device]
+    item = {"id": "FXB-" + secrets.token_hex(4).upper(), "customer": CUSTOMERS[payload.customer],
+            "device": device, "issue": issue, "price": price, "paid": 0, "quote": "pending",
+            "status": "Teslim alındı", "delivered": False, "status_version": 0,
+            "code": secrets.token_urlsafe(24)}
+    result = database().preview_sessions.find_one_and_update(
+        {"_id": doc["_id"], "expires": {"$gt": now()}, "updates": {"$lt": 60},
+         "orders.14": {"$exists": False}},
+        {"$push": {"orders": item}, "$inc": {"updates": 1}}, return_document=ReturnDocument.AFTER)
+    if result is None:
+        raise HTTPException(409, "Demo kayıt veya işlem sınırına ulaşıldı.")
+    return present(result)
+
+class OrderAction(BaseModel):
+    action: str = Field(max_length=20)
+    version: int = Field(ge=0, le=60)
+    amount: int = Field(default=0, ge=0, le=100000)
+
+@app.post("/api/demo/orders/{order_id}/action")
+def order_action(order_id: str, payload: OrderAction, request: Request):
+    guard(request)
+    doc = current(request)
+    order = next((o for o in doc["orders"] if o["id"] == order_id), None)
+    if not order:
+        raise HTTPException(404, "Kayıt bulunamadı.")
+    if order.get("delivered") or order["status"] in ("Onarılamadı", "İptal edildi"):
+        raise HTTPException(400, "Kapalı kayıt değiştirilemez.")
+    fields = {}
+    if payload.action == "quote":
+        if payload.amount < 1 or payload.amount < order.get("paid", 0):
+            raise HTTPException(400, "Geçersiz teklif tutarı.")
+        fields = {"price": payload.amount, "quote": "pending"}
+    elif payload.action in ("approve", "reject"):
+        fields = {"quote": "approved" if payload.action == "approve" else "rejected"}
+    elif payload.action == "payment":
+        paid = order.get("paid", 0)
+        if payload.amount < 1 or paid + payload.amount > order["price"]:
+            raise HTTPException(400, "Tahsilat kalan tutarı aşamaz.")
+        fields = {"paid": paid + payload.amount}
+    elif payload.action == "deliver":
+        if order["status"] != "Teslime hazır":
+            raise HTTPException(400, "Önce servis durumunu teslime hazır olarak işaretleyin.")
+        fields = {"status": "Teslim edildi", "delivered": True}
+    else:
+        raise HTTPException(400, "Geçersiz demo işlemi.")
+    result = database().preview_sessions.find_one_and_update(
+        {"_id": doc["_id"], "expires": {"$gt": now()}, "updates": {"$lt": 60},
+         "orders": {"$elemMatch": {"id": order_id, "status_version": payload.version, "delivered": False}}},
+        {"$set": {"orders.$." + k: v for k, v in fields.items()},
+         "$inc": {"orders.$.status_version": 1, "updates": 1}},
+        return_document=ReturnDocument.AFTER)
+    if result is None:
+        raise HTTPException(409, "Kayıt değişti veya işlem sınırı doldu. Sayfayı yenileyin.")
     return present(result)
 
 def tracking_order(code):

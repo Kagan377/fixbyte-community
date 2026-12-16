@@ -1,80 +1,63 @@
 "use strict";
-const $ = id => document.getElementById(id);
-let records = [];
-const el = (tag, text, cls) => {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-};
-async function api(path, payload) {
-  const options = {credentials:"same-origin"};
-  if (payload !== undefined) {
-    options.method="POST";
-    options.headers={"Content-Type":"application/json","X-FixByte-Demo":"1"};
-    options.body=JSON.stringify(payload);
-  }
-  const res=await fetch(path,options);
-  const data=await res.json();
-  if (!res.ok) {const err=new Error(typeof data.detail==="string"?data.detail:"İşlem tamamlanamadı.");err.status=res.status;throw err;}
-  return data;
-}
-function say(text){$("message").textContent=text;}
-function money(n){return new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(n);}
-function bar(n){const p=el("progress",undefined,"progress");p.max=100;p.value=n;p.setAttribute("aria-label","Servis ilerlemesi");return p;}
-function render(data){
-  records=data.orders;
-  $("welcome").hidden=true;$("panel").hidden=false;
-  const stats=$("stats");stats.replaceChildren();
-  for(const [name,count] of [["Toplam",records.length],["Aktif",records.filter(o=>o.status_group==="active").length],["Bekleyen",records.filter(o=>o.status_group==="waiting").length],["Teslime hazır",records.filter(o=>o.status_group==="ready").length],["Teslim edildi",records.filter(o=>o.status_group==="done").length]]){
-    const cell=el("div",undefined,"stat");cell.append(el("strong",String(count)),el("span",name,"muted"));stats.append(cell);
-  }
-  showOrders();
-}
-function showOrders(){
-  const host=$("orders");host.replaceChildren();
-  const selected=$("filter").value;
-  for (const order of records.filter(o=>!selected||o.status_group===selected)){
-    const card=el("article",undefined,"order"),body=el("div"),side=el("div");
-    body.append(el("div",order.id+" · "+order.customer,"muted small"),el("h3",order.device),el("p",order.issue,"muted"),el("span",order.status_label,"tag"));
-    if(order.progress!==null)body.append(bar(order.progress));
-    const actions=el("div",undefined,"actions");
-    if(order.transitions.length){
-      const select=el("select",undefined,"status");
-      select.setAttribute("aria-label","Yeni servis durumu");
-      const placeholder=el("option","Durumu değiştir");placeholder.value="";select.append(placeholder);
-      for(const s of order.transitions){const option=el("option",s);option.value=s;select.append(option);}
-      const update=el("button","Güncelle");
-      update.onclick=async()=>{
-        if(!select.value)return;
-        update.disabled=true;say("Kaydediliyor…");
-        try{render(await api("/api/demo/orders/"+encodeURIComponent(order.id)+"/status",{status:select.value,version:order.status_version}));say("Servis durumu güncellendi.");}
-        catch(e){say(e.message);update.disabled=false;}
-      };
-      actions.append(select,update);
-    }
-    const track=el("a","Müşteri takibi ↗");track.href="/takip/"+encodeURIComponent(order.code);track.target="_blank";track.rel="noopener noreferrer";actions.append(track);
-    const qr=el("button","QR kodu");qr.onclick=()=>{const existing=body.querySelector("img.qr");if(existing){existing.remove();return;}const image=el("img",undefined,"qr");image.alt="Örnek müşteri takip QR kodu";image.src="/api/demo/track/"+encodeURIComponent(order.code)+"/qr";body.append(image);};actions.append(qr);
-    body.append(actions);side.append(el("strong",money(order.price)),el("p","Örnek tutar","muted small"));card.append(body,side);host.append(card);
-  }
-  if(!host.childElementCount)host.append(el("p","Bu grupta kayıt yok.","muted"));
-}
-async function track(){
-  $("welcome").hidden=true;$("tracking").hidden=false;
-  const code=location.pathname.split("/").pop();
-  try{
-    const d=await api("/api/demo/track/"+encodeURIComponent(code));
-    const card=el("article",undefined,"trackbox");
-    card.append(el("div",d.id,"muted"),el("h1",d.device),el("p",d.status_label,"tag"));
-    if(d.progress!==null)card.append(bar(d.progress),el("p",d.progress+"%","muted"));
-    const print=el("button","Takip özetini yazdır / PDF");print.onclick=()=>window.print();
-    card.append(el("p","Bu kayıt yalnızca örnek demo verisidir.","muted small"),print);$("track-card").replaceChildren(card);
-  }catch(e){$("track-card").replaceChildren(el("p",e.message));}
-}
-$("filter").onchange=showOrders;
-$("start").onclick=async()=>{
-  $("start").disabled=true;say("Demo hazırlanıyor…");
-  try{render(await api("/api/demo/start",{}));say("");}catch(e){say(e.message);$("start").disabled=false;}
-};
-if(location.pathname.startsWith("/takip/"))track();
-else api("/api/demo").then(render).catch(e=>{if(e.status!==401)say(e.message);});
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
+const add=(parent,...children)=>{parent.append(...children.filter(Boolean));return parent;};
+const svgPaths={home:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",orders:"M8 3h8v3H8z M6 5H4v16h16V5h-2 M8 11h8 M8 15h8",customers:"M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M18 8a3 3 0 0 1 0 6 M20 21v-2a4 4 0 0 0-2-3",devices:"M3 4h18v12H3z M8 20h8 M12 16v4",stock:"M3 7l9-4 9 4-9 4z M3 7v10l9 4 9-4V7 M12 11v10",finance:"M3 5h18v14H3z M3 10h18 M7 15h3",reports:"M4 21h16 M7 17V9 M12 17V4 M17 17v-5",qr:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M21 14v7h-4",settings:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"};
+function icon(key){const n=document.createElementNS("http://www.w3.org/2000/svg","svg");n.setAttribute("viewBox","0 0 24 24");n.setAttribute("fill","none");n.setAttribute("stroke","currentColor");n.setAttribute("stroke-width","1.65");n.setAttribute("stroke-linecap","round");n.setAttribute("stroke-linejoin","round");n.setAttribute("aria-hidden","true");const p=document.createElementNS(n.namespaceURI,"path");p.setAttribute("d",svgPaths[key]||svgPaths.orders);n.append(p);return n;}
+const NAV=[["home","Genel bakış"],["orders","Servisler"],["customers","Müşteriler"],["devices","Cihazlar"],["stock","Stok"],["finance","Finans"],["reports","Raporlar"],["qr","QR Takip"],["settings","Ayarlar"]];
+const GROUPS=[["","Tümü"],["active","Aktif"],["waiting","Bekliyor"],["ready","Teslime hazır"],["done","Teslim edildi"],["closed","Kapalı"]];
+const PEOPLE=Array.from("ABCDEFG",c=>"Örnek müşteri "+c);
+const DEVICES=["Lenovo ThinkPad · Batarya değişimi","Samsung Galaxy · Ekran onarımı","Masaüstü PC · SSD yükseltme","ASUS VivoBook · Fan ve bakım","iPad · Şarj soketi onarımı"];
+const money=n=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:0}).format(n||0);
+const total=(rows,k)=>rows.reduce((s,o)=>s+(o[k]||0),0);
+let records=[],expires="",page="home",filter="",query="",busy=false,messageTimer;
+let stock=[{sku:"STK-001",name:"512 GB SSD",qty:8,price:950,min:3},{sku:"STK-002",name:"USB-C şarj soketi",qty:4,price:180,min:5},{sku:"STK-003",name:"Termal macun",qty:16,price:110,min:4},{sku:"STK-004",name:"Laptop bataryası",qty:6,price:680,min:3}];
+let stockHistory=[],customerList=PEOPLE.slice(0,5),shop="FixByte Teknik Servis",branch="Merkez",staff=["Örnek işletme sahibi","Örnek teknisyen"],wa="Cihazınızın servis durumu güncellendi.";
+const btn=(text,fn,cls)=>{const b=el("button",text,cls);b.type="button";b.onclick=fn;return b;};
+function say(text){clearTimeout(messageTimer);$("message").textContent=text; if(text)messageTimer=setTimeout(()=>{$("message").textContent="";},6500);}
+async function api(path,payload){const options={credentials:"same-origin"};if(payload!==undefined){options.method="POST";options.headers={"Content-Type":"application/json","X-FixByte-Demo":"1"};options.body=JSON.stringify(payload);}const res=await fetch(path,options);let data;try{data=await res.json();}catch{throw new Error("Sunucu yanıt vermedi. Tekrar deneyin.");}if(!res.ok){const err=new Error(typeof data.detail==="string"?data.detail:"İşlem tamamlanamadı.");err.status=res.status;throw err;}return data;}
+function accept(data){records=data.orders;expires=data.expires;for(const r of records)if(!customerList.includes(r.customer))customerList.push(r.customer);$("welcome").hidden=true;$("workspace").hidden=false;render();}
+async function mutate(path,payload,after){if(busy)return;busy=true;say("Kaydediliyor…");try{accept(await api(path,payload));say("Demo işlemi kaydedildi.");if(after)after();}catch(e){say(e.message);if(e.status===401){$("modal").close();$("workspace").hidden=true;$("welcome").hidden=false;}else if(e.status===409){try{accept(await api("/api/demo"));}catch{}}}finally{busy=false;}}
+function go(key){page=key;query="";filter="";$("modal").close();document.querySelector(".sidebar").classList.remove("open");render();window.scrollTo(0,0);}
+function nav(){const root=$("nav");root.replaceChildren();for(const [key,label] of NAV){const b=btn("",()=>go(key),"navbtn"+(key===page?" active":""));b.setAttribute("aria-current",key===page?"page":"false");b.append(icon(key),el("span",label));root.append(b);}$("breadcrumb").textContent="Çalışma alanı / "+NAV.find(x=>x[0]===page)[1];}
+function heading(title,sub,action){return add(el("div",undefined,"page-head"),add(el("div"),el("div","FIXBYTE / "+NAV.find(x=>x[0]===page)[1],"eyebrow"),el("h1",title),el("p",sub)),action);}
+function panel(title,...nodes){return add(el("section",undefined,"panel"),title?el("h2",title):null,...nodes);}
+function kpi(label,value,hint,ic){return add(el("div",undefined,"kpi"),add(el("div",undefined,"kpi-top"),el("span",label),icon(ic)),el("strong",value),el("small",hint));}
+function bar(n){const p=el("progress",undefined,"progress");p.max=100;p.value=n;p.setAttribute("aria-label","İlerleme");return p;}
+function tag(o){return el("span",o.status_label,"tag "+o.status_group);}
+function table(headers,rows){const t=el("table"),head=el("thead"),tr=el("tr");headers.forEach(h=>tr.append(el("th",h)));head.append(tr);const body=el("tbody");for(const cells of rows){const r=el("tr");for(const cell of cells){const td=el("td");if(cell instanceof Node)td.append(cell);else td.textContent=String(cell??"—");r.append(td);}body.append(r);}return add(el("div",undefined,"table-wrap"),add(t,head,body));}
+function orderTable(rows){if(!rows.length)return el("div","Bu görünümde servis kaydı yok.","empty");return table(["İş emri / cihaz","Müşteri","Durum","İlerleme","Tutar",""],rows.map(o=>[add(el("div"),el("b",o.device),el("span",o.id,"sub")),o.customer,tag(o),o.progress===null?"—":add(el("div"),bar(o.progress),el("span",o.progress+"%","sub")),money(o.price),btn("Detay",()=>detail(o.id),"table-action")]));}
+function statGroup(key){return records.filter(o=>o.status_group===key).length;}
+function dashboard(root){const active=records.filter(o=>!o.delivered&&o.status_group!=="closed").length;root.append(heading("Genel bakış","Servis operasyonunun anlık görünümü",btn("+ Yeni servis",newOrder,"primary")));root.append(add(el("div",undefined,"kpis"),kpi("Toplam servis",records.length,"Bu demo oturumu","orders"),kpi("Aktif servis",active,"Tamamlanmayı bekliyor","devices"),kpi("Teslim edilen",statGroup("done"),"Tamamlanan iş emirleri","home"),kpi("Stok değeri",money(stock.reduce((s,p)=>s+p.qty*p.price,0)),"Örnek yerel stok","stock")));
+ const flow=panel("Servis akışı");for(const [key,label] of GROUPS.slice(1)){const n=statGroup(key);flow.append(add(el("div",undefined,"flow-row"),el("span",label),bar(records.length?100*n/records.length:0),el("b",n)));}
+ const quick=el("div",undefined,"quick-grid");for(const [key,label,fn] of [["orders","Yeni servis",newOrder],["customers","Müşteriler",()=>go("customers")],["qr","QR takip",()=>go("qr")],["reports","Rapor al",()=>go("reports")]]){quick.append(add(btn("",fn),icon(key),el("span",label)));}
+ root.append(add(el("div",undefined,"dash-grid"),flow,panel("Hızlı işlemler",quick)),panel("Son servisler",orderTable(records.slice().reverse().slice(0,7))));}
+function orders(root){root.append(heading("Servisler","İş emirlerini görüntüle, güncelle ve teslim et.",btn("+ Yeni servis",newOrder,"primary")));const tabs=el("div",undefined,"tabs");for(const [k,l] of GROUPS)tabs.append(btn(l,()=>{filter=k;render();},filter===k?"active":""));const search=el("input");search.placeholder="Cihaz, müşteri veya iş emri ara";search.value=query;search.setAttribute("aria-label","Servis ara");const result=el("div");const fill=()=>{const q=query.toLocaleLowerCase("tr");result.replaceChildren(orderTable(records.filter(o=>(!filter||o.status_group===filter)&&[o.device,o.customer,o.id].join(" ").toLocaleLowerCase("tr").includes(q))));};search.oninput=()=>{query=search.value;fill();};fill();root.append(panel(null,add(el("div",undefined,"toolbar"),tabs,search),result));}
+function select(items){const s=el("select");for(const item of items){const [v,l]=Array.isArray(item)?item:[item,item];const o=el("option",l);o.value=v;s.append(o);}return s;}
+function field(label,input){return add(el("label",undefined,"field"),el("span",label),input);}
+function modal(title,...nodes){$("modal-title").textContent=title;$("modal-body").replaceChildren(...nodes);if(!$("modal").open)$("modal").showModal();}
+function newOrder(){const c=select(PEOPLE.map((n,i)=>[i,n])),d=select(DEVICES.map((n,i)=>[i,n]));modal("Yeni servis kaydı",el("p","Hazır örnek müşteri ve cihaz seçin. Gerçek kişisel veri alınmaz.","muted"),field("Müşteri",c),field("Cihaz / arıza",d),btn("Servis kaydını oluştur",()=>mutate("/api/demo/orders",{customer:Number(c.value),device:Number(d.value)},()=>{$("modal").close();go("orders");}),"primary"));}
+function action(o,type,amount=0){return mutate("/api/demo/orders/"+encodeURIComponent(o.id)+"/action",{action:type,version:o.status_version,amount},()=>detail(o.id));}
+function trackLink(o){const a=el("a","Müşteri takip sayfası ↗");a.href="/takip/"+encodeURIComponent(o.code);a.target="_blank";a.rel="noopener noreferrer";return a;}
+function qrImage(o){const img=el("img",undefined,"qr");img.src="/api/demo/track/"+encodeURIComponent(o.code)+"/qr";img.alt="Örnek müşteri takip QR kodu";return img;}
+function amountField(value){const n=el("input");n.type="number";n.min="1";n.max="100000";n.step="1";n.value=value;return n;}
+function detail(id){const o=records.find(r=>r.id===id);if(!o)return;const overview=panel("Servis bilgileri",el("div",o.id,"eyebrow"),el("h3",o.device),el("p",o.customer,"muted"),el("p",o.issue),tag(o),o.progress===null?null:bar(o.progress));const workflow=panel("Servis akışı");if(o.transitions.length){const s=select(o.transitions);workflow.append(field("Yeni durum",s),btn("Durumu güncelle",()=>mutate("/api/demo/orders/"+encodeURIComponent(o.id)+"/status",{status:s.value,version:o.status_version},()=>detail(o.id)),"primary"));if(o.status==="Teslime hazır")workflow.append(add(el("div",undefined,"actions"),btn("Teslim et",()=>action(o,"deliver"))));}else workflow.append(el("p","Bu kayıt kapalı.","muted"));const finance=panel("Teklif ve tahsilat",line("Teklif",money(o.price)),line("Teklif durumu",({pending:"Onay bekliyor",approved:"Onaylandı",rejected:"Reddedildi"})[o.quote]),line("Tahsil edilen",money(o.paid)),line("Kalan",money(o.price-o.paid)));if(o.transitions.length){const a=amountField(o.price),p=amountField(Math.max(1,o.price-o.paid));finance.append(field("Yeni teklif (TL)",a),btn("Teklifi kaydet",()=>action(o,"quote",Number(a.value))),add(el("div",undefined,"actions"),btn("Onayla",()=>action(o,"approve")),btn("Reddet",()=>action(o,"reject"))),field("Örnek tahsilat (TL)",p),btn("Tahsilat işle",()=>action(o,"payment",Number(p.value))));}const tracking=panel("Müşteri takibi",trackLink(o),qrImage(o),btn("Servis fişini yazdır / PDF",()=>receipt(o)),btn("Mesaj şablonu",()=>messageTemplate(o)));modal(o.id+" · Servis detayı",add(el("div",undefined,"detail-grid"),overview,workflow,finance,tracking));}
+function line(a,b){return add(el("div",undefined,"card-line"),el("span",a,"muted"),el("b",b));}
+function receipt(o){modal("FixByte · Örnek servis fişi",panel("FixByte Teknik Servis",line("Servis no",o.id),line("Müşteri",o.customer),line("Cihaz",o.device),line("İşlem",o.issue),line("Durum",o.status_label),line("Toplam",money(o.price)),line("Tahsilat",money(o.paid)),el("p","Yalnızca demo çıktısıdır; resmi belge değildir.","muted small")),add(el("div",undefined,"actions"),btn("Yazdır / PDF",()=>window.print(),"primary"),btn("Servis detayına dön",()=>detail(o.id))));}
+function messageTemplate(o){modal("WhatsApp mesaj önizlemesi",el("p",wa+" "+o.device+" · "+o.status_label),trackLink(o),el("div","Gerçek mesaj gönderilmez; yalnızca şablon görüntülenir.","notice"),btn("Geri",()=>detail(o.id)));}
+function customers(root){root.append(heading("Müşteriler","Örnek müşteri portföyü ve servis geçmişi.",btn("+ Örnek müşteri",()=>{const next=PEOPLE.find(n=>!customerList.includes(n));if(next){customerList.push(next);render();say("Örnek müşteri bu tarayıcı görünümüne eklendi.");}else say("Tüm örnek müşteriler eklendi.");},"primary")));root.append(panel("Müşteri listesi",table(["Müşteri","Servis sayısı","Teklif toplamı",""],customerList.map(n=>{const rows=records.filter(o=>o.customer===n);return[add(el("div"),el("b",n),el("span","Demo müşteri · Kişisel veri yok","sub")),rows.length,money(total(rows,"price")),btn("Servis geçmişi",()=>modal(n,orderTable(rows)),"table-action")];}))));}
+function devices(root){root.append(heading("Cihazlar","Servislerde kayıtlı örnek cihaz envanteri."));root.append(panel("Cihaz listesi",table(["Cihaz","İş emri","Müşteri","Durum",""],records.map(o=>[o.device,o.id,o.customer,tag(o),btn("İncele",()=>detail(o.id),"table-action")]))));}
+function inventory(root){root.append(heading("Stok yönetimi","Örnek parça stoğu, kritik seviye ve hareketler."));root.append(add(el("div",undefined,"kpis"),kpi("Parça çeşidi",stock.length,"Örnek katalog","stock"),kpi("Toplam adet",stock.reduce((s,p)=>s+p.qty,0),"Yerel örnek veri","stock"),kpi("Kritik stok",stock.filter(p=>p.qty<p.min).length,"Minimum altında","reports"),kpi("Stok değeri",money(stock.reduce((s,p)=>s+p.qty*p.price,0)),"Maliyet bazında","finance")));root.append(panel("Parçalar",table(["Stok kodu","Parça","Adet","Birim maliyet","Durum",""],stock.map(p=>[p.sku,p.name,p.qty,money(p.price),el("span",p.qty<p.min?"Kritik":"Yeterli","tag "+(p.qty<p.min?"waiting":"")),btn("Stok hareketi",()=>{const s=select([["1","Stok girişi +1"],["-1","Stok çıkışı −1"],["5","Stok girişi +5"]]);modal(p.name,field("Örnek hareket",s),btn("Kaydet",()=>{const n=Number(s.value);if(p.qty+n<0||p.qty+n>100){say("Stok sınırına ulaşıldı.");return;}p.qty+=n;stockHistory.unshift([p.name,n>0?"+"+n:String(n),p.qty]);if(stockHistory.length>30)stockHistory.pop();$("modal").close();render();},"primary"));},"table-action")]))),panel("Hareket geçmişi",stockHistory.length?table(["Parça","Hareket","Yeni adet"],stockHistory):el("p","Henüz örnek hareket yok.","muted")));root.append(el("div","Stok işlemleri bu sayfa oturumunda simüle edilir; yenilemede sıfırlanır.","notice"));}
+function financePage(root){root.append(heading("Finans","Teklif ve örnek tahsilatların özeti."));root.append(add(el("div",undefined,"kpis"),kpi("Teklif toplamı",money(total(records,"price")),"Tüm örnek servisler","finance"),kpi("Tahsil edilen",money(total(records,"paid")),"Gerçek ödeme alınmaz","finance"),kpi("Kalan tutar",money(total(records,"price")-total(records,"paid")),"Örnek bakiye","reports"),kpi("Onaylanan teklif",records.filter(o=>o.quote==="approved").length,"Demo teklifleri","orders")));root.append(panel("İş emri finansları",table(["Servis","Cihaz","Teklif","Tahsilat","Kalan",""],records.map(o=>[o.id,o.device,money(o.price),money(o.paid),money(o.price-o.paid),btn("İşlem",()=>detail(o.id),"table-action")]))));}
+function csv(){const cells=[["Servis","Cihaz","Durum","Teklif TL","Tahsilat TL"],...records.map(o=>[o.id,o.device,o.status_label,o.price,o.paid])];const str="\ufeff"+cells.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(";")).join("\r\n");const url=URL.createObjectURL(new Blob([str],{type:"text/csv;charset=utf-8"}));const a=el("a");a.href=url;a.download="fixbyte-demo-rapor.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function reports(root){root.append(heading("Raporlar","Oturum verilerinden oluşturulan servis özeti.",btn("CSV indir",csv,"primary")));const report=()=>modal("FixByte · Servis raporu",panel("Örnek işletme raporu",line("Toplam iş emri",records.length),line("Teslim edilen",statGroup("done")),line("Teklif toplamı",money(total(records,"price"))),line("Tahsilat",money(total(records,"paid")))),orderTable(records),add(el("div",undefined,"actions"),btn("Yazdır / PDF",()=>window.print(),"primary")));const p=panel("Durum dağılımı");for(const [k,l] of GROUPS.slice(1))p.append(add(el("div",undefined,"flow-row"),el("span",l),bar(100*statGroup(k)/Math.max(1,records.length)),el("b",statGroup(k))));root.append(p,panel("Dışa aktar",el("p","Raporlar yalnızca örnek oturum verilerini içerir.","muted"),add(el("div",undefined,"actions"),btn("CSV indir",csv),btn("Raporu yazdır / PDF",report))));}
+function qrPage(root){root.append(heading("QR takip","Müşterinin göreceği takip ekranını ve QR kodlarını deneyin."));const cards=el("div",undefined,"cards");for(const o of records)cards.append(panel(o.id,el("b",o.device),el("p",o.status_label,"muted"),qrImage(o),trackLink(o)));root.append(cards);}
+function settings(root){root.append(heading("İşletme ayarları","İşletme profili, ekip ve örnek mesaj şablonları."));const shopSelect=select(["FixByte Teknik Servis","Örnek Bilgisayar Servisi"]);shopSelect.value=shop;const branchSelect=select(["Merkez","Örnek şube"]);branchSelect.value=branch;const t=select(["Cihazınızın servis durumu güncellendi.","Cihazınız teslim alınmaya hazır."]);t.value=wa;root.append(add(el("div",undefined,"dash-grid"),panel("İşletme profili",field("İşletme adı",shopSelect),field("Şube",branchSelect),btn("Ayarları uygula",()=>{shop=shopSelect.value;branch=branchSelect.value;document.querySelector(".shop b").textContent=shop;say("Örnek ayarlar uygulandı.");},"primary")),panel("Ekip yönetimi",...staff.map(n=>line(n,"Örnek rol")),btn("+ Örnek personel",()=>{if(staff.length<4){staff.push("Örnek personel "+staff.length);render();}else say("Örnek ekip sınırına ulaşıldı.");}))),panel("Mesaj şablonları",field("WhatsApp şablonu",t),btn("Şablonu seç",()=>{wa=t.value;say("Örnek şablon seçildi.");}),el("p","Harici mesaj veya e-posta gönderilmez.","muted")),el("div","İşletme ayarları, ekip ve stok bu sayfa oturumunda simülasyondur. Gerçek hesap, personel yetkisi ve şube oluşturulmaz.","notice"));}
+function render(){nav();const root=$("content");root.replaceChildren();({home:dashboard,orders,customers,devices,stock:inventory,finance:financePage,reports,qr:qrPage,settings}[page]||dashboard)(root);}
+async function track(){ $("welcome").hidden=true;$("tracking").hidden=false;const code=location.pathname.split("/").pop();try{const d=await api("/api/demo/track/"+encodeURIComponent(code));$("track-card").replaceChildren(panel(null,el("div","ÖRNEK SERVİS / "+d.id,"eyebrow"),el("h1",d.device),el("p",d.status_label,"tag"),d.progress===null?null:bar(d.progress),d.progress===null?null:el("p",d.progress+"% tamamlandı","muted"),el("div","Bu kayıt yalnızca örnek demo verisidir.","notice"),btn("Takip özetini yazdır / PDF",()=>window.print(),"primary actions")));}catch(e){$("track-card").replaceChildren(el("p",e.message));}}
+$("close-modal").onclick=()=>$("modal").close();
+$("menu").onclick=()=>document.querySelector(".sidebar").classList.toggle("open");
+$("theme").onclick=()=>{document.documentElement.classList.toggle("dark");try{localStorage.setItem("fixbyte-demo-theme",document.documentElement.classList.contains("dark")?"dark":"light");}catch{}};
+try{if(localStorage.getItem("fixbyte-demo-theme")==="light")document.documentElement.classList.remove("dark");}catch{}
+$("start").onclick=async()=>{$("start").disabled=true;say("Demo hazırlanıyor…");try{accept(await api("/api/demo/start",{}));say("");}catch(e){say(e.message);}finally{$("start").disabled=false;}};
+if(location.pathname.startsWith("/takip/"))track();else api("/api/demo").then(accept).catch(e=>{if(e.status!==401)say(e.message);});

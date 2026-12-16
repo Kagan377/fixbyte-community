@@ -1,29 +1,12 @@
 <!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="FixByte Community servis takibi iş akışı önizlemesi">
-<title>FixByte Community · Demo</title><link rel="stylesheet" href="/demo.css">
-<script defer src="/demo.js"></script>
-</head>
+<html lang="tr" class="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="FixByte Community servis yönetimi demosu"><title>FixByte Community · Servis yönetimi</title><link rel="stylesheet" href="/demo.css"><script defer src="/demo.js"></script></head>
 <body>
-<header><a class="brand" href="/"><span class="mark">Fx</span>FixByte <small>COMMUNITY</small></a><a class="source" href="https://github.com/Kagan377/fixbyte-community" target="_blank" rel="noopener noreferrer">Kaynak kodu ↗</a></header>
-<main id="root">
-<section id="welcome" class="hero">
-<div class="eyebrow">AÇIK KAYNAK · İŞ AKIŞI ÖNİZLEMESİ</div>
-<h1>Servis sürecini<br>kontrol altında tut.</h1>
-<p>FixByte ile örnek servis kayıtlarını incele, durumları güncelle ve müşterinin takip ekranını deneyimle.</p>
-<button id="start">Demoyu aç</button>
-<p class="muted small">Kayıt yok. Gerçek müşteri verisi yok. Oturum 45 dakika sürer. Bu, tam uygulamanın sınırlı önizlemesidir.</p>
-</section>
-<section id="panel" hidden>
-<div class="eyebrow">ÖRNEK İŞLETME / SERVİS PANELİ</div>
-<h1>Servis kayıtları</h1><p class="muted">Her ziyaretçi için ayrı örnek kayıtlar. Kişisel veri girmeyin.</p>
-<div id="stats" class="stats"></div>
-<div class="toolbar"><h2>İş emirleri</h2><label>Durum <select id="filter"><option value="">Tümü</option><option value="active">Aktif</option><option value="waiting">Bekliyor</option><option value="ready">Teslime hazır</option><option value="done">Teslim edildi</option><option value="closed">Kapalı</option></select></label></div>
-<div id="orders"></div><p class="muted small">Sınırlı demo: gerçek müşteri yönetimi, ödeme, hesap açma, dosya yükleme ve mesaj gönderme kapalıdır.</p>
-</section>
-<section id="tracking" hidden><div class="eyebrow">MÜŞTERİ TAKİP EKRANI · DEMO</div><div id="track-card"></div><a href="/">Servis önizlemesine dön</a></section>
-<p id="message" role="status" aria-live="polite"></p>
-</main><footer>FixByte Community · AGPL-3.0 · Örnek verilerle çalışan önizleme</footer>
+<section id="welcome" class="landing"><header class="landing-head"><a class="brand" href="/"><span class="logo">Fx</span><span>FixByte<small>COMMUNITY</small></span></a><a href="https://github.com/Kagan377/fixbyte-community" rel="noopener">Kaynak kodu ↗</a></header><div class="hero"><div class="eyebrow">SERVİS YÖNETİMİ / AÇIK KAYNAK ÖNİZLEME</div><h1>Servisinizin tüm süreci,<br><em>tek bir yerde.</em></h1><p>Servis emirleri, müşteri takibi, teklif, tahsilat ve operasyon yönetimini örnek bir işletmede deneyimleyin.</p><button class="primary" id="start">Demoyu aç <span>→</span></button><p class="muted small">Kayıt gerekmez · Ayrı örnek oturum · 45 dakika</p><div class="hero-features"><div><b>01 / Servis akışı</b><p>İş emri ve durum takibi</p></div><div><b>02 / Müşteri deneyimi</b><p>QR kod ve canlı takip</p></div><div><b>03 / İşletme</b><p>Finans, stok ve raporlar</p></div></div></div><footer>FixByte Community · Sınırlı etkileşimli demo · AGPL-3.0</footer></section>
+<div id="workspace" hidden>
+<aside class="sidebar"><a class="brand" href="/"><span class="logo">Fx</span><span>FixByte<small>COMMUNITY</small></span></a><div class="shop"><span class="avatar">F</span><span><b>FixByte Teknik Servis</b><small>Örnek işletme</small></span></div><div class="navlabel">ÇALIŞMA ALANI</div><nav id="nav"></nav><div class="side-bottom"><div class="demo-pill"><i></i> Demo ortamı</div><a href="https://github.com/Kagan377/fixbyte-community" target="_blank" rel="noopener noreferrer">Kaynak kodu ↗</a><small>Gerçek veri kullanmayın.</small></div></aside>
+<div class="workspace-main"><header class="topbar"><button id="menu" class="icon-btn" aria-label="Menü">☰</button><div id="breadcrumb">Çalışma alanı / Genel bakış</div><div class="top-actions"><span class="demo-pill"><i></i> Önizleme</span><button id="theme" class="icon-btn" aria-label="Temayı değiştir">☼</button><span class="avatar owner">FX</span></div></header><main id="content"></main><footer>FixByte Community · Demo verileri otomatik silinir · Tam ticari sürüm ayrı tutulur.</footer></div>
+</div>
+<main id="tracking" class="tracking" hidden><a class="brand" href="/"><span class="logo">Fx</span><span>FixByte<small>MÜŞTERİ TAKİP</small></span></a><div id="track-card"></div><a href="/">Servis paneline dön</a></main>
+<dialog id="modal"><div class="modal-head"><h2 id="modal-title"></h2><button id="close-modal" class="icon-btn" aria-label="Kapat">×</button></div><div id="modal-body"></div></dialog><div id="message" role="status" aria-live="polite"></div>
 </body></html>
