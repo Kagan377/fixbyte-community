@@ -39,4 +39,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [ROADMAP.
 
 ## Licensing and status
 
-License selection and rights review are pending. No full application release, production readiness, adoption figures or external sponsorship are claimed.
+The current Community source is licensed under [GNU AGPL v3.0](LICENSE) (AGPL-3.0-only). This license applies to the published Community code, not the separate private commercial edition. Additional application files and assets require a third-party rights and license compatibility review before publication. No full application release, production readiness, adoption figures or external sponsorship are claimed.
