@@ -29,6 +29,10 @@ statuses = [
 print(decorate({"status": "Onarım devam ediyor"}, statuses))
 ```
 
+## Hosted demo preview
+
+A limited interactive preview is available in the `demo/` directory. It uses the service-status module and a dedicated MongoDB database for short-lived synthetic sessions. It supports viewing and updating sample service statuses, public tracking and QR codes without registration. See [deployment instructions](demo/README.md). Live hosting and integration validation are pending; it is not the complete repair-shop application.
+
 ## Planned application
 
 Repair orders, basic customer management, customer-facing QR tracking and printable service receipts. Full application deployment, commercial feature separation and security validation are still pending. The commercial repository remains separate and private.
